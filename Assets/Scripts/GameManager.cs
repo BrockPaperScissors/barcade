@@ -1,8 +1,10 @@
 using UnityEngine;
 
+
 public class GameManager : MonoBehaviour
 {
     private GameObject _NearestInteractable;
+    public GameObject dartPrefab;
 
     public string[] gameNames = { "Skeeball", "Darts", "Token Machine" };
     [SerializeField]
@@ -14,6 +16,14 @@ public class GameManager : MonoBehaviour
     private UIManager uiScript;
     private MeshRenderer playerRender;
     private int _gameTokens = 0;
+
+    public int currentGame;
+    public GameObject dartsTargetZone;
+    public GameObject dartsAimPoint;
+    private Vector3 playerPos;
+    private Vector3 aimPos;
+    public float[] dartsThrowData = { 0f, 0f, 0f };
+    public float[] skeeballThrowData = { 0f, 0f };
     public int GameTokens
     {
         get { return _gameTokens; }
@@ -82,38 +92,40 @@ public class GameManager : MonoBehaviour
 
     }
 
-    public void PlaySkeeball()
+    public void PlaySkeeball(float[] positionData)
     {
-        if (GameTokens > 0)
-        {
-            GameTokens -= 1;
-            gameCamera = cameraList[1];
-            Debug.Log("Starting Skeeball");
-            gameCamera.SetActive(true);
-            playerRender.enabled = false;
-            IsPlayingGame = true;
-        }
-        else
-        {
-            Debug.Log("Not enough tokens");
-        }
+        Debug.Log(positionData);
     }
 
-    public void PlayDarts()
+    public void PlayDarts(float[] positionData)
     {
-        if (GameTokens > 0)
-        {
-            GameTokens -= 1;
-            gameCamera = cameraList[2];
-            Debug.Log("Starting Darts");
-            gameCamera.SetActive(true);
-            playerRender.enabled = false;
-            IsPlayingGame = true;
-        }
-        else
-        {
-            Debug.Log("Not enough tokens");
-        }
+        Vector3 offset = new Vector3(.5f, 1f, -.5f);
+        Vector3 spawnPos;
+        Vector3 dartTarget;
+        Vector3 throwForce;
+        GameObject tempDart;
+        Rigidbody dartRB;
+
+        playerPos = player.transform.position;
+        spawnPos = playerPos + offset;
+        aimPos = new Vector3(positionData[1], 0, 0 - positionData[0]);
+
+        dartsAimPoint.transform.localPosition += aimPos;
+
+        tempDart = Instantiate(dartPrefab, spawnPos, dartPrefab.transform.rotation);
+        tempDart.AddComponent<Rigidbody>();
+        dartRB = tempDart.GetComponent<Rigidbody>();
+
+        dartTarget = (dartsAimPoint.transform.position - spawnPos).normalized;
+        throwForce = dartTarget * positionData[2] * 20f;
+        tempDart.transform.LookAt(dartTarget);
+        dartRB.AddForce(throwForce, ForceMode.Impulse);
+
+
+        Debug.DrawLine(dartsAimPoint.transform.position, spawnPos, Color.red, 10f);
+
+
+
     }
 
     public void ExitGame()
@@ -122,5 +134,38 @@ public class GameManager : MonoBehaviour
         gameCamera.SetActive(false);
         playerRender.enabled = true;
         IsPlayingGame = false;
+        uiScript.ToggleInteract();
+        uiScript.ToggleGameUI();
+
     }
+
+    public void StartMiniGame(int gameNum)
+    {
+        gameCamera = cameraList[gameNum + 1];
+        Debug.Log("Starting " + gameNames[gameNum]);
+        gameCamera.SetActive(true);
+        playerRender.enabled = false;
+        IsPlayingGame = true;
+        currentGame = gameNum;
+        TriggerUI(gameNum);
+
+    }
+
+    private void OnDrawGizmos()
+    {
+        Gizmos.color = new Color(255, 0, 0);
+        Gizmos.DrawWireSphere(dartsAimPoint.transform.position, .2f);
+
+    }
+
+    private void TriggerUI(int gameNum)
+    {
+        uiScript.ToggleInteract();
+        uiScript.ToggleGameUI();
+        uiScript.ActiveGameSliders = uiScript.gameSliders[gameNum];
+        uiScript.ToggleSlider(uiScript.ActiveGameSliders[0]);
+    }
+
+
+
 }

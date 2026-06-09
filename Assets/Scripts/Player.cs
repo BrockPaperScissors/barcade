@@ -44,7 +44,15 @@ public class Player : MonoBehaviour
                     switch (gameManager.NearestInteractable.name)
                     {
                         case ("Skeeball"):
-                            gameManager.PlaySkeeball();
+                            if (gameManager.GameTokens > 0)
+                            {
+                                gameManager.StartMiniGame(0);
+                                gameManager.GameTokens -= 1;
+                            }
+                            else
+                            {
+                                Debug.Log("Not enough tokens");
+                            }
                             break;
                         case ("ATM"):
                             if (gameManager.GameTokens == 0)
@@ -58,8 +66,16 @@ public class Player : MonoBehaviour
                             }
                             break;
                         case ("DartBoard"):
+                            if (gameManager.GameTokens > 0)
+                            {
+                                gameManager.StartMiniGame(1);
+                                gameManager.GameTokens -= 1;
+                            }
+                            else
+                            {
+                                Debug.Log("Not enough tokens");
+                            }
 
-                            gameManager.PlayDarts();
                             break;
 
 
